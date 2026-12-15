@@ -1,0 +1,238 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>FinTrack - Analytics</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+    <aside class="sidebar">
+        <h2>FinTrack</h2>
+
+        <nav>
+            <a href="{{ url_for('home') }}">Dashboard</a>
+            <a href="{{ url_for('add_transaction') }}">Add Transaction</a>
+            <a href="{{ url_for('transactions_page') }}">Transaction History</a>
+            <a href="{{ url_for('budget_page') }}">Monthly Budgets</a>
+            <a href="{{ url_for('analytics_page') }}" class="active">Analytics</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+
+        <h1>Financial Analytics</h1>
+        <p>Understand your spending and financial performance.</p>
+
+        <div class="analytics-grid">
+
+            <div class="analytics-card">
+                <h3>Expenses by Category</h3>
+                <canvas id="categoryChart"></canvas>
+            </div>
+
+            <div class="analytics-card">
+                <h3>Monthly Income vs Expenses</h3>
+                <canvas id="monthlyChart"></canvas>
+            </div>
+
+            <div class="analytics-card">
+                <h3>Monthly Savings Trend</h3>
+                <canvas id="savingsChart"></canvas>
+            </div>
+
+        </div>
+
+
+        <!-- Monthly Financial Summary -->
+
+        <div class="analytics-card summary-section">
+
+            <h3>Monthly Financial Summary</h3>
+
+            <div class="table-container">
+
+                <table class="transaction-table">
+
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Income</th>
+                            <th>Expenses</th>
+                            <th>Savings</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in monthly_summary %}
+
+                        <tr>
+                            <td>{{ item['month'] }}</td>
+
+                            <td class="income-text">
+                                ₹{{ "%.2f"|format(item['income']) }}
+                            </td>
+
+                            <td class="expense-text">
+                                ₹{{ "%.2f"|format(item['expenses']) }}
+                            </td>
+
+                            <td class="{% if item['savings'] >= 0 %}income-text{% else %}expense-text{% endif %}">
+                                ₹{{ "%.2f"|format(item['savings']) }}
+                            </td>
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="4">
+                                No financial records available yet.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+
+    </main>
+
+</div>
+
+<script>
+
+    // Expense category data from Flask
+    const categoryLabels = {{ category_data | map(attribute='category') | list | tojson }};
+    const categoryValues = {{ category_data | map(attribute='total') | list | tojson }};
+
+    // Monthly income data from Flask
+    const incomeData = {{ monthly_income | tojson }};
+    const expenseData = {{ monthly_expenses | tojson }};
+
+    // Create a combined list of months
+    const allMonths = [
+        ...new Set([
+            ...incomeData.map(item => item.month),
+            ...expenseData.map(item => item.month)
+        ])
+    ].sort();
+
+    const incomeMap = Object.fromEntries(
+        incomeData.map(item => [item.month, item.total])
+    );
+
+    const expenseMap = Object.fromEntries(
+        expenseData.map(item => [item.month, item.total])
+    );
+
+    const incomeValues = allMonths.map(month => incomeMap[month] || 0);
+    const expenseValues = allMonths.map(month => expenseMap[month] || 0);
+
+    // Calculate monthly savings
+    const savingsValues = allMonths.map(
+        (month, index) => incomeValues[index] - expenseValues[index]
+    );
+
+    // 1. Expense category doughnut chart
+    new Chart(document.getElementById('categoryChart'), {
+        type: 'doughnut',
+        data: {
+            labels: categoryLabels,
+            datasets: [{
+                data: categoryValues,
+                backgroundColor: [
+                    '#3B82F6',
+                    '#10B981',
+                    '#F59E0B',
+                    '#EF4444',
+                    '#8B5CF6',
+                    '#06B6D4',
+                    '#EC4899'
+                ],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+    // 2. Monthly income and expenses bar chart
+    new Chart(document.getElementById('monthlyChart'), {
+        type: 'bar',
+        data: {
+            labels: allMonths,
+            datasets: [
+                {
+                    label: 'Income',
+                    data: incomeValues,
+                    backgroundColor: '#10B981'
+                },
+                {
+                    label: 'Expenses',
+                    data: expenseValues,
+                    backgroundColor: '#EF4444'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+    // 3. Monthly savings line chart
+    new Chart(document.getElementById('savingsChart'), {
+        type: 'line',
+        data: {
+            labels: allMonths,
+            datasets: [{
+                label: 'Monthly Savings',
+                data: savingsValues,
+                borderColor: '#3B82F6',
+                backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: false
+                }
+            }
+        }
+    });
+
+</script>
+
+</body>
+</html>

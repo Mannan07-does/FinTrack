@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Transaction History - FinTrack</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="container">
+
+    <aside class="sidebar">
+        <h2>FinTrack</h2>
+
+        <a href="/">Dashboard</a>
+        <a href="/add">Add Transaction</a>
+        <a href="/transactions">Transaction History</a>
+    </aside>
+
+    <main class="main-content">
+
+        <div class="header">
+            <h1>Transaction History</h1>
+            <p>View and manage all your financial transactions.</p>
+        </div>
+
+        <div class="section">
+
+            
+<h2>All Transactions</h2>
+
+<br>
+
+<a href="/add" class="add-btn">
+    + Add Transaction
+</a>
+
+<br><br>
+
+<form method="GET" action="/transactions">
+
+    <div class="form-group">
+
+        <label>Search</label>
+
+        <input type="text"
+               name="search"
+               placeholder="Search category or description..."
+               value="{{ search }}">
+
+    </div>
+
+    <div class="form-group">
+
+        <label>Transaction Type</label>
+
+        <select name="type">
+
+            <option value="">All Types</option>
+
+            <option value="Income"
+                {% if selected_type == 'Income' %}selected{% endif %}>
+                Income
+            </option>
+
+            <option value="Expense"
+                {% if selected_type == 'Expense' %}selected{% endif %}>
+                Expense
+            </option>
+
+        </select>
+
+    </div>
+
+    <div class="form-group">
+
+        <label>Category</label>
+
+        <select name="category">
+
+            <option value="">All Categories</option>
+
+            {% for item in categories %}
+
+            <option value="{{ item['category'] }}"
+                {% if selected_category == item['category'] %}selected{% endif %}>
+                {{ item['category'] }}
+            </option>
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+    <button type="submit">Apply Filters</button>
+
+    <a href="/transactions" class="cancel-btn">
+        Clear Filters
+    </a>
+
+</form>
+
+<br>
+
+
+            {% if transactions %}
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th>Amount</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for transaction in transactions %}
+
+                    <tr>
+
+                        <td>{{ transaction['type'] }}</td>
+
+                        <td>{{ transaction['category'] }}</td>
+
+                        <td>{{ transaction['description'] or '-' }}</td>
+
+                        <td>
+                            ₹{{ "%.2f"|format(transaction['amount']) }}
+                        </td>
+
+                        <td>{{ transaction['date'] }}</td>
+
+                        <td class="action-links">
+
+                            <a href="{{ url_for('edit_transaction', transaction_id=transaction['id']) }}">
+                                Edit
+                            </a>
+
+                            <form method="POST"
+                                  action="{{ url_for('delete_transaction', transaction_id=transaction['id']) }}"
+                                  onsubmit="return confirm('Are you sure you want to delete this transaction?');"
+                                  style="display:inline;">
+
+                                <button type="submit">Delete</button>
+
+                            </form>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+            {% else %}
+
+            <p>No transactions available yet.</p>
+
+            {% endif %}
+
+        </div>
+
+    </main>
+
+</div>
+
+</body>
+</html>
